@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BOTSTUDIO — Bot Constructor</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-main: #07070a;
+            --bg-card: #111118;
+            --bg-input: #181822;
+            --purple-primary: #8b5cf6;
+            --purple-hover: #7c3aed;
+            --purple-glow: rgba(139, 92, 246, 0.35);
+            --text-main: #f4f4f6;
+            --text-muted: #9ca3af;
+            --border-color: #232332;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            padding-bottom: 86px;
+            overflow-x: hidden;
+        }
+
+        /* Header */
+        .header {
+            padding: 16px;
+            background: linear-gradient(180deg, rgba(139, 92, 246, 0.14) 0%, rgba(7, 7, 10, 0) 100%);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 0 15px var(--purple-glow);
+        }
+
+        .brand-title {
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            line-height: 1.1;
+        }
+
+        .brand-sub {
+            font-size: 10px;
+            color: var(--text-muted);
+            letter-spacing: 0.8px;
+            font-weight: 600;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .online-badge {
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: #10b981;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .online-dot {
+            width: 6px;
+            height: 6px;
+            background: #10b981;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #10b981;
+        }
+
+        .admin-btn {
+            background: rgba(139, 92, 246, 0.18);
+            border: 1px solid var(--purple-primary);
+            color: #c4b5fd;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 20px;
+            cursor: pointer;
+            display: none;
+        }
+
+        /* Container & Sections */
+        .container {
+            padding: 16px;
+        }
+
+        .section {
+            display: none;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hero-title {
+            font-size: 24px;
+            font-weight: 800;
+            margin-bottom: 6px;
+            letter-spacing: -0.3px;
+        }
+
+        .hero-sub {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 18px;
+        }
+
+        h2 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+
+        /* 2x2 Grid Catalog */
+        .services-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .tile {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 16px 14px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 128px;
+        }
+
+        .tile:active, .tile.selected {
+            border-color: var(--purple-primary);
+            background: linear-gradient(180deg, rgba(139, 92, 246, 0.14) 0%, var(--bg-card) 100%);
+            box-shadow: 0 4px 18px rgba(139, 92, 246, 0.18);
+        }
+
+        .tile-icon {
+            font-size: 24px;
+            margin-bottom: 12px;
+        }
+
+        .tile-title {
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--text-main);
+        }
+
+        .tile-price {
+            font-size: 14px;
+            font-weight: 800;
+            color: #a78bfa;
+        }
+
+        /* General Card */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 14px;
+        }
+
+        /* Constructor Options */
+        .option-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+        }
+
+        .option-row:last-child {
+            border-bottom: none;
+        }
+
+        .option-info {
+            padding-right: 10px;
+        }
+
+        .option-name {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .option-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .option-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .option-price {
+            font-size: 13px;
+            font-weight: 700;
+            color: #c4b5fd;
+        }
+
+        .checkbox-custom {
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            border: 2px solid #3f3f46;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: bold;
+            color: transparent;
+            transition: all 0.15s;
+        }
+
+        .option-row.checked .checkbox-custom {
+            background: var(--purple-primary);
+            border-color: var(--purple-primary);
+            color: #fff;
+        }
+
+        /* Form Inputs */
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px 14px;
+            color: var(--text-main);
+            font-size: 14px;
+            outline: none;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--purple-primary);
+        }
+
+        textarea {
+            min-height: 76px;
+            resize: vertical;
+        }
+
+        /* Promo row */
+        .promo-box {
+            display: flex;
+            gap: 8px;
+        }
+
+        .promo-box input {
+            text-transform: uppercase;
+        }
+
+        /* Buttons */
+        .btn {
+            background: linear-gradient(135deg, var(--purple-primary), #6d28d9);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            padding: 12px 16px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 15px var(--purple-glow);
+            transition: transform 0.12s;
+            text-align: center;
+            display: inline-block;
+            text-decoration: none;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-full {
+            width: 100%;
+            padding: 14px;
+            font-size: 15px;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--purple-primary);
+            color: #c4b5fd;
+            box-shadow: none;
+        }
+
+        .btn-sbp {
+            background: linear-gradient(135deg, #1d1338, #2b1954);
+            border: 1px solid #8b5cf6;
+            color: #fff;
+            box-shadow: 0 4px 18px rgba(139, 92, 246, 0.3);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-sm {
+            padding: 7px 12px;
+            font-size: 12px;
+            border-radius: 9px;
+        }
+
+        /* Summary Box */
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .summary-total {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid var(--border-color);
+            padding-top: 12px;
+            margin-top: 8px;
+        }
+
+        .total-val {
+            font-size: 20px;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        /* Status Badges */
+        .badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+        .badge-wait { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+        .badge-paid { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+        .badge-work { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; }
+
+        /* Tabs inside Admin */
+        .sub-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .sub-tab {
+            flex: 1;
+            text-align: center;
+            padding: 8px 4px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        .sub-tab.active {
+            border-color: var(--purple-primary);
+            color: #fff;
+            background: rgba(139, 92, 246, 0.18);
+        }
+
+        /* SBP Box */
+        .sbp-box {
+            background: linear-gradient(145deg, #151226 0%, #0e0e16 100%);
+            border: 1px solid rgba(139, 92, 246, 0.45);
+            border-radius: 14px;
+            padding: 14px;
+            margin: 12px 0;
+            text-align: left;
+        }
+
+        .sbp-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #e9d5ff;
+        }
+
+        .sbp-logo-mark {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            background: conic-gradient(from 45deg, #5b57a2, #d91c5c, #f37021, #fdb913, #00a651, #0095da, #5b57a2);
+            font-size: 11px;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+        }
+
+        .sbp-detail-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0,0,0,0.35);
+            padding: 10px 12px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .sbp-phone {
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            color: #fff;
+        }
+
+        .copy-btn {
+            background: rgba(139, 92, 246, 0.25);
+            border: 1px solid var(--purple-primary);
+            color: #ddd6fe;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(12, 12, 18, 0.95);
+            backdrop-filter: blur(12px);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0 16px;
+            z-index: 100;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .nav-item.active {
+            color: var(--purple-primary);
+            font-weight: 700;
+        }
+
+        .nav-icon {
+            font-size: 19px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 300;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-card {
+            background: var(--bg-card);
+            border: 1px solid var(--purple-primary);
+            border-radius: 20px;
+            padding: 20px;
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        /* FAQ Accordion */
+        .faq-item {
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 0;
+        }
+        .faq-q {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .faq-a {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="brand" id="brandLogo">
+            <div class="brand-icon">🤖</div>
+            <div>
+                <div class="brand-title">BOTSTUDIO</div>
+                <div class="brand-sub">BOT CONSTRUCTOR</div>
+            </div>
+        </div>
+        <div class="header-right">
+            <button id="adminHeaderBtn" class="admin-btn" data-tab="admin">👑 Админ</button>
+            <div class="online-badge"><span class="online-dot"></span>ONLINE</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 1. КАТАЛОГ УСЛУГ -->
+        <div id="catalog" class="section active">
+            <div class="hero-title">Создай своего бота 🚀</div>
+            <div class="hero-sub">Автоматизируй бизнес вместе с BotStudio</div>
+
+            <div class="services-grid" id="servicesGrid"></div>
+
+            <div class="card" style="border-color: rgba(139, 92, 246, 0.35);">
+                <div style="font-size: 15px; font-weight: 700; margin-bottom: 6px;">🎁 Скидка 15% на первый заказ</div>
+                <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">Используйте промокод <b style="color: #c4b5fd;">START15</b> в конструкторе заказа.</div>
+                <button class="btn btn-full" id="goConstructorBtn">Собрать бота в конструкторе</button>
+            </div>
+        </div>
+
+        <!-- 2. КОНСТРУКТОР ЗАКАЗА -->
+        <div id="constructor" class="section">
+            <h2>Конструктор заказа</h2>
+
+            <div class="card">
+                <label>1. Базовый тариф</label>
+                <select id="baseTariffSelect"></select>
+
+                <label style="margin-top: 14px;">2. Дополнительные модули</label>
+                <div id="addonsList"></div>
+            </div>
+
+            <div class="card">
+                <label>3. Промокод</label>
+                <div class="promo-box">
+                    <input type="text" id="promoInput" placeholder="Например: START15">
+                    <button class="btn btn-outline btn-sm" id="applyPromoBtn">Применить</button>
+                </div>
+                <div id="promoStatus" style="font-size: 12px; margin-top: 6px;"></div>
+            </div>
+
+            <div class="card">
+                <label>4. Данные для связи и ТЗ</label>
+                <div class="form-group">
+                    <input type="text" id="orderName" placeholder="Ваше имя">
+                </div>
+                <div class="form-group">
+                    <input type="text" id="orderContact" placeholder="Ваш @username или телефон">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <textarea id="orderTask" placeholder="Опишите задачу вашего будущего бота..."></textarea>
+                </div>
+            </div>
+
+            <div class="card" style="border-color: var(--purple-primary);">
+                <div class="summary-row">
+                    <span>Базовый тариф:</span>
+                    <span id="sumBase">0 ₽</span>
+                </div>
+                <div class="summary-row">
+                    <span>Доп. модули:</span>
+                    <span id="sumAddons">0 ₽</span>
+                </div>
+                <div class="summary-row" id="discountRow" style="display: none; color: #10b981;">
+                    <span>Скидка по промокоду:</span>
+                    <span id="sumDiscount">-0 ₽</span>
+                </div>
+                <div class="summary-total">
+                    <span style="font-weight: 700;">Итого:</span>
+                    <span class="total-val" id="sumTotal">0 ₽</span>
+                </div>
+                <button class="btn btn-full" style="margin-top: 14px;" id="createOrderBtn">Оформить и перейти к оплате СБП</button>
+            </div>
+        </div>
+
+        <!-- 3. ЛИЧНЫЙ КАБИНЕТ -->
+        <div id="profile" class="section">
+            <h2>Личный кабинет</h2>
+            <div class="card" style="display: flex; align-items: center; gap: 12px;">
+                <div style="width: 46px; height: 46px; border-radius: 50%; background: var(--purple-primary); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800;" id="userAvatar">B</div>
+                <div>
+                    <div style="font-size: 16px; font-weight: 700;" id="userFullName">Клиент BotStudio</div>
+                    <div style="font-size: 12px; color: var(--text-muted);" id="userHandle">История ваших заказов</div>
+                </div>
+            </div>
+
+            <h2 style="margin-top: 18px;">Мои заказы</h2>
+            <div id="myOrdersList"></div>
+        </div>
+
+        <!-- 4. ПОДДЕРЖКА -->
+        <div id="support" class="section">
+            <h2>Поддержка и FAQ</h2>
+            <div class="card">
+                <div style="font-size: 15px; font-weight: 700; margin-bottom: 6px;">Нужна консультация перед заказом?</div>
+                <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">Отвечаем в Telegram в течение 10 минут. Поможем выбрать архитектуру бота и составить ТЗ.</div>
+                <a class="btn btn-full" href="https://t.me/afigeli11" target="_blank">💬 Написать @afigeli11 в Telegram</a>
+            </div>
+
+            <div class="card">
+                <div style="font-size: 15px; font-weight: 700; margin-bottom: 8px;">Частые вопросы</div>
+                <div class="faq-item">
+                    <div class="faq-q">Какие сроки разработки?</div>
+                    <div class="faq-a">Бот заявок — от 1 дня. Бот-магазин или AI-бот — от 3 до 5 рабочих дней.</div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-q">Как проходит оплата?</div>
+                    <div class="faq-a">Оплата принимается по СБП (Озон Банк) или по прямой платёжной ссылке с подтверждением в личном кабинете.</div>
+                </div>
+                <div class="faq-item" style="border-bottom: none; padding-bottom: 0;">
+                    <div class="faq-q">Есть ли гарантия после сдачи?</div>
+                    <div class="faq-a">Да, мы предоставляем 30 дней бесплатной технической поддержки и исправления любых ошибок.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. АДМИН-ПАНЕЛЬ -->
+        <div id="admin" class="section">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h2 style="margin: 0;">Админ-панель</h2>
+                <button class="btn btn-sm btn-outline" id="refreshAdminBtn">Обновить</button>
+            </div>
+
+            <div class="sub-tabs">
+                <div class="sub-tab active" data-sub="adminOrdersTab">Заказы</div>
+                <div class="sub-tab" data-sub="adminClientsTab">Клиенты</div>
+                <div class="sub-tab" data-sub="adminSbpTab">СБП</div>
+                <div class="sub-tab" data-sub="adminPromosTab">Промокоды</div>
+            </div>
+
+            <div id="adminOrdersTab"></div>
+            <div id="adminClientsTab" style="display: none;"></div>
+
+            <!-- Настройки СБП -->
+            <div id="adminSbpTab" style="display: none;">
+                <div class="card">
+                    <div style="font-size: 14px; font-weight: 700; margin-bottom: 10px;">Настройки оплаты по СБП</div>
+                    <div class="form-group">
+                        <label>Номер телефона для перевода СБП</label>
+                        <input type="text" id="sbpPhoneInput" placeholder="+79991990152">
+                    </div>
+                    <div class="form-group">
+                        <label>Банк получателя</label>
+                        <input type="text" id="sbpBankInput" placeholder="Озон Банк">
+                    </div>
+                    <div class="form-group">
+                        <label>Имя получателя (необязательно)</label>
+                        <input type="text" id="sbpRecipientInput" placeholder="Например: Алексей И.">
+                    </div>
+                    <div class="form-group">
+                        <label>Прямая ссылка на оплату СБП (необязательно)</label>
+                        <input type="text" id="sbpLinkInput" placeholder="https://qr.nspk.ru/...">
+                    </div>
+                    <button class="btn btn-full btn-success" id="saveSbpBtn">Сохранить реквизиты СБП</button>
+                </div>
+            </div>
+
+            <!-- Промокоды -->
+            <div id="adminPromosTab" style="display: none;">
+                <div class="card">
+                    <div style="font-size: 14px; font-weight: 700; margin-bottom: 10px;">Добавить промокод</div>
+                    <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                        <input type="text" id="newPromoCode" placeholder="Код (VIP20)" style="text-transform: uppercase;">
+                        <input type="number" id="newPromoPercent" placeholder="Скидка %" style="width: 110px;">
+                    </div>
+                    <button class="btn btn-full btn-sm" id="addPromoBtn">Создать промокод</button>
+                </div>
+                <div id="promosListAdmin"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО ОПЛАТЫ СБП -->
+    <div id="paymentModal" class="modal">
+        <div class="modal-card">
+            <div style="font-size: 30px; margin-bottom: 6px;">⚡</div>
+            <h3 style="margin-bottom: 4px;" id="payModalTitle">Оплата заказа №101</h3>
+            <p style="font-size: 13px; color: var(--text-muted);" id="payModalDesc">Переведите сумму по СБП и нажмите кнопку подтверждения.</p>
+            <div style="font-size: 24px; font-weight: 800; color: #a78bfa; margin: 10px 0;" id="payModalAmount">0 ₽</div>
+
+            <div class="sbp-box">
+                <div class="sbp-header">
+                    <span class="sbp-logo-mark">СБП</span>
+                    <span>Система быстрых платежей</span>
+                </div>
+                <div class="sbp-detail-row">
+                    <div>
+                        <div style="font-size: 11px; color: var(--text-muted);">Номер телефона</div>
+                        <div class="sbp-phone" id="modalSbpPhone">+79991990152</div>
+                    </div>
+                    <button class="copy-btn" id="copySbpPhoneBtn">Копировать</button>
+                </div>
+                <div style="font-size: 12px; color: var(--text-muted); display: flex; justify-content: space-between;">
+                    <span>Банк: <b style="color: #fff;" id="modalSbpBank">Озон Банк</b></span>
+                    <span id="modalSbpRecipient"></span>
+                </div>
+            </div>
+
+            <a class="btn btn-full btn-sbp" id="payGatewayLink" href="#" target="_blank" style="margin-bottom: 8px; display: none;">⚡ Открыть приложение банка (СБП)</a>
+            <button class="btn btn-full btn-success" id="confirmPaymentBtn" style="margin-bottom: 8px;">✅ Я перевёл по СБП</button>
+            <a class="btn btn-full btn-outline btn-sm" id="sendReceiptTgBtn" href="https://t.me/afigeli11" target="_blank" style="margin-bottom: 8px;">📎 Отправить чек в @afigeli11</a>
+            <button class="btn btn-full btn-outline btn-sm" id="closePayModalBtn" style="border-color: #3f3f46; color: #9ca3af;">Оплатить позже</button>
+        </div>
+    </div>
+
+    <!-- НИЖНЯЯ НАВИГАЦИЯ -->
+    <div class="bottom-nav">
+        <div class="nav-item active" data-tab="catalog">
+            <span class="nav-icon">🏠</span>
+            <span>Каталог</span>
+        </div>
+        <div class="nav-item" data-tab="constructor">
+            <span class="nav-icon">⚙️</span>
+            <span>Конструктор</span>
+        </div>
+        <div class="nav-item" data-tab="profile">
+            <span class="nav-icon">👤</span>
+            <span>Кабинет</span>
+        </div>
+        <div class="nav-item" data-tab="support">
+            <span class="nav-icon">💬</span>
+            <span>Поддержка</span>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+            if (tg) {
+                try {
+                    tg.expand();
+                    tg.setHeaderColor('#07070a');
+                    tg.setBackgroundColor('#07070a');
+                } catch (e) {}
+            }
+
+            const ADMIN_USERNAMES = ['afigeli11'];
+            const SUPPORT_USERNAME = 'afigeli11';
+
+            const tariffs = [
+                { id: 'shop', icon: '🛍️', title: 'Бот-магазин', price: 2490, priceLabel: '2 490 ₽' },
+                { id: 'leads', icon: '📥', title: 'Бот заявок', price: 990, priceLabel: '990 ₽' },
+                { id: 'ai', icon: '🧠', title: 'AI-бот', price: 3990, priceLabel: '3 990 ₽' },
+                { id: 'custom', icon: '⚙️', title: 'Под заказ', price: 4990, priceLabel: 'от 4 990 ₽' }
+            ];
+
+            const addons = [
+                { id: 'pay', name: 'Приём оплат (ЮKassa / СБП)', desc: 'Автоматическая выдача доступа после оплаты', price: 1500 },
+                { id: 'crm', name: 'Интеграция с Google Таблицами / CRM', desc: 'Мгновенная выгрузка заявок и контактов', price: 1000 },
+                { id: 'tma', name: 'Мини-приложение (Web App)', desc: 'Красивый каталог или витрина внутри бота', price: 2500 },
+                { id: 'broadcast', name: 'Автоворонка и рассылки', desc: 'Прогревающая цепочка сообщений по таймеру', price: 1200 }
+            ];
+
+            let selectedTariffId = 'shop';
+            let selectedAddons = new Set();
+            let activePromo = null;
+            let currentModalOrderId = null;
+
+            const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : null;
+
+            function getOrders() {
+                try { return JSON.parse(localStorage.getItem('bs_orders') || '[]'); } catch (e) { return []; }
+            }
+            function saveOrders(list) {
+                try { localStorage.setItem('bs_orders', JSON.stringify(list)); } catch (e) {}
+            }
+            function getPromos() {
+                try {
+                    const saved = localStorage.getItem('bs_promos');
+                    return saved ? JSON.parse(saved) : { 'START15': 15, 'BOT10': 10 };
+                } catch (e) {
+                    return { 'START15': 15, 'BOT10': 10 };
+                }
+            }
+            function savePromos(obj) {
+                try { localStorage.setItem('bs_promos', JSON.stringify(obj)); } catch (e) {}
+            }
+            function getSbpSettings() {
+                try {
+                    const saved = localStorage.getItem('bs_sbp_settings');
+                    return saved ? JSON.parse(saved) : {
+                        phone: '+79991990152',
+                        bank: 'Озон Банк',
+                        recipient: '',
+                        link: ''
+                    };
+                } catch (e) {
+                    return { phone: '+79991990152', bank: 'Озон Банк', recipient: '', link: '' };
+                }
+            }
+            function saveSbpSettings(obj) {
+                try { localStorage.setItem('bs_sbp_settings', JSON.stringify(obj)); } catch (e) {}
+            }
+
+            // Проверка доступа админа
+            const adminBtn = document.getElementById('adminHeaderBtn');
+            if (tgUser && tgUser.username && ADMIN_USERNAMES.includes(tgUser.username.toLowerCase())) {
+                adminBtn.style.display = 'inline-block';
+            }
+
+            // Секретный вход по 5 кликам на логотип
+            let logoClicks = 0;
+            let logoClickTimer = null;
+            document.getElementById('brandLogo').addEventListener('click', () => {
+                logoClicks++;
+                clearTimeout(logoClickTimer);
+                logoClickTimer = setTimeout(() => { logoClicks = 0; }, 1500);
+                if (logoClicks >= 5) {
+                    logoClicks = 0;
+                    adminBtn.style.display = 'inline-block';
+                    switchTab('admin');
+                }
+            });
+
+            if (tgUser) {
+                document.getElementById('orderName').value = tgUser.first_name || '';
+                if (tgUser.username) document.getElementById('orderContact').value = '@' + tgUser.username;
+                document.getElementById('userFullName').innerText = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || 'Пользователь';
+                document.getElementById('userHandle').innerText = tgUser.username ? '@' + tgUser.username : 'ID: ' + tgUser.id;
+                document.getElementById('userAvatar').innerText = (tgUser.first_name || 'B')[0].toUpperCase();
+            }
+
+            function switchTab(tabId) {
+                if (tg && tg.HapticFeedback) {
+                    try { tg.HapticFeedback.selectionChanged(); } catch (e) {}
+                }
+                document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+                const target = document.getElementById(tabId);
+                if (target) target.classList.add('active');
+
+                document.querySelectorAll('.nav-item').forEach(nav => {
+                    nav.classList.toggle('active', nav.dataset.tab === tabId);
+                });
+
+                if (tabId === 'profile') renderMyOrders();
+                if (tabId === 'admin') renderAdmin();
+            }
+
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', () => switchTab(item.dataset.tab));
+            });
+
+            adminBtn.addEventListener('click', () => switchTab('admin'));
+
+            document.getElementById('goConstructorBtn').addEventListener('click', () => switchTab('constructor'));
+
+            function renderCatalog() {
+                const grid = document.getElementById('servicesGrid');
+                const select = document.getElementById('baseTariffSelect');
+                grid.innerHTML = '';
+                select.innerHTML = '';
+
+                tariffs.forEach(t => {
+                    const tile = document.createElement('div');
+                    tile.className = 'tile' + (t.id === selectedTariffId ? ' selected' : '');
+                    tile.innerHTML = `
+                        <div class="tile-icon">${t.icon}</div>
+                        <div>
+                            <div class="tile-title">${t.title}</div>
+                            <div class="tile-price">${t.priceLabel}</div>
+                        </div>
+                    `;
+                    tile.addEventListener('click', () => {
+                        selectedTariffId = t.id;
+                        select.value = t.id;
+                        recalcTotal();
+                        switchTab('constructor');
+                    });
+                    grid.appendChild(tile);
+
+                    const opt = document.createElement('option');
+                    opt.value = t.id;
+                    opt.textContent = `${t.title} — ${t.priceLabel}`;
+                    select.appendChild(opt);
+                });
+            }
+
+            function renderAddons() {
+                const list = document.getElementById('addonsList');
+                list.innerHTML = '';
+                addons.forEach(a => {
+                    const row = document.createElement('div');
+                    row.className = 'option-row' + (selectedAddons.has(a.id) ? ' checked' : '');
+                    row.innerHTML = `
+                        <div class="option-info">
+                            <div class="option-name">${a.name}</div>
+                            <div class="option-desc">${a.desc}</div>
+                        </div>
+                        <div class="option-right">
+                            <span class="option-price">+${a.price.toLocaleString('ru-RU')} ₽</span>
+                            <div class="checkbox-custom">✓</div>
+                        </div>
+                    `;
+                    row.addEventListener('click', () => {
+                        if (selectedAddons.has(a.id)) selectedAddons.delete(a.id);
+                        else selectedAddons.add(a.id);
+                        row.classList.toggle('checked', selectedAddons.has(a.id));
+                        recalcTotal();
+                    });
+                    list.appendChild(row);
+                });
+            }
+
+            document.getElementById('baseTariffSelect').addEventListener('change', (e) => {
+                selectedTariffId = e.target.value;
+                recalcTotal();
+            });
+
+            function recalcTotal() {
+                const tariff = tariffs.find(t => t.id === selectedTariffId) || tariffs[0];
+                let addonsSum = 0;
+                selectedAddons.forEach(id => {
+                    const found = addons.find(a => a.id === id);
+                    if (found) addonsSum += found.price;
+                });
+
+                const subtotal = tariff.price + addonsSum;
+                let discount = 0;
+                if (activePromo) {
+                    discount = Math.round(subtotal * (activePromo.percent / 100));
+                    document.getElementById('discountRow').style.display = 'flex';
+                    document.getElementById('sumDiscount').innerText = `-${discount.toLocaleString('ru-RU')} ₽ (${activePromo.code})`;
+                } else {
+                    document.getElementById('discountRow').style.display = 'none';
+                }
+
+                const total = Math.max(0, subtotal - discount);
+                document.getElementById('sumBase').innerText = `${tariff.price.toLocaleString('ru-RU')} ₽`;
+                document.getElementById('sumAddons').innerText = `${addonsSum.toLocaleString('ru-RU')} ₽`;
+                document.getElementById('sumTotal').innerText = `${total.toLocaleString('ru-RU')} ₽`;
+                return total;
+            }
+
+            document.getElementById('applyPromoBtn').addEventListener('click', () => {
+                const code = document.getElementById('promoInput').value.trim().toUpperCase();
+                const statusEl = document.getElementById('promoStatus');
+                const promos = getPromos();
+
+                if (!code) {
+                    activePromo = null;
+                    statusEl.innerHTML = '';
+                    recalcTotal();
+                    return;
+                }
+                if (promos[code]) {
+                    activePromo = { code, percent: promos[code] };
+                    statusEl.innerHTML = `<span style="color: #10b981;">✓ Промокод ${code} применён: скидка ${promos[code]}%</span>`;
+                } else {
+                    activePromo = null;
+                    statusEl.innerHTML = `<span style="color: #ef4444;">✕ Промокод не найден</span>`;
+                }
+                recalcTotal();
+            });
+
+            document.getElementById('createOrderBtn').addEventListener('click', () => {
+                const name = document.getElementById('orderName').value.trim();
+                const contact = document.getElementById('orderContact').value.trim();
+                const task = document.getElementById('orderTask').value.trim();
+
+                if (!name || !contact) {
+                    alert('Пожалуйста, укажите имя и контакт для связи.');
+                    return;
+                }
+
+                const tariff = tariffs.find(t => t.id === selectedTariffId);
+                const addonNames = Array.from(selectedAddons).map(id => addons.find(a => a.id === id)?.name).filter(Boolean);
+                const total = recalcTotal();
+
+                const orders = getOrders();
+                const newOrder = {
+                    id: Math.floor(1000 + Math.random() * 9000),
+                    tg_id: tgUser ? tgUser.id : 0,
+                    tariff: tariff.title,
+                    addons: addonNames,
+                    promo: activePromo ? activePromo.code : '',
+                    total: total,
+                    name: name,
+                    contact: contact,
+                    task: task,
+                    status: 'Ожидает оплаты СБП',
+                    date: new Date().toLocaleDateString('ru-RU')
+                };
+
+                orders.unshift(newOrder);
+                saveOrders(orders);
+                openPaymentModal(newOrder);
+            });
+
+            function openPaymentModal(order) {
+                currentModalOrderId = order.id;
+                const sbp = getSbpSettings();
+
+                document.getElementById('payModalTitle').innerText = `Оплата заказа №${order.id}`;
+                document.getElementById('payModalAmount').innerText = `${order.total.toLocaleString('ru-RU')} ₽`;
+                document.getElementById('modalSbpPhone').innerText = sbp.phone || '+79991990152';
+                document.getElementById('modalSbpBank').innerText = sbp.bank || 'Озон Банк';
+                document.getElementById('modalSbpRecipient').innerText = sbp.recipient ? `Получатель: ${sbp.recipient}` : '';
+
+                const gwLink = document.getElementById('payGatewayLink');
+                if (sbp.link && sbp.link.trim() !== '') {
+                    gwLink.href = sbp.link.trim();
+                    gwLink.style.display = 'block';
+                } else {
+                    gwLink.style.display = 'none';
+                }
+
+                const tgMsg = encodeURIComponent(`Здравствуйте! Оплатил по СБП (${sbp.bank}) заказ №${order.id} (${order.tariff}) на сумму ${order.total} ₽. Чек прикрепляю.`);
+                document.getElementById('sendReceiptTgBtn').href = `https://t.me/${SUPPORT_USERNAME}?text=${tgMsg}`;
+
+                document.getElementById('paymentModal').classList.add('active');
+            }
+
+            document.getElementById('copySbpPhoneBtn').addEventListener('click', () => {
+                const phoneText = document.getElementById('modalSbpPhone').innerText;
+                if (navigator.clipboard) {
+                    navigator.clipboard.writeText(phoneText).then(() => {
+                        const btn = document.getElementById('copySbpPhoneBtn');
+                        btn.innerText = 'Скопировано!';
+                        setTimeout(() => { btn.innerText = 'Копировать'; }, 2000);
+                    });
+                }
+            });
+
+            document.getElementById('confirmPaymentBtn').addEventListener('click', () => {
+                const orders = getOrders();
+                const idx = orders.findIndex(o => o.id === currentModalOrderId);
+                if (idx !== -1) {
+                    orders[idx].status = 'Оплата СБП на проверке';
+                    saveOrders(orders);
+                }
+                document.getElementById('paymentModal').classList.remove('active');
+                switchTab('profile');
+            });
+
+            document.getElementById('closePayModalBtn').addEventListener('click', () => {
+                document.getElementById('paymentModal').classList.remove('active');
+                switchTab('profile');
+            });
+
+            function renderMyOrders() {
+                const list = document.getElementById('myOrdersList');
+                const orders = getOrders();
+                if (!orders.length) {
+                    list.innerHTML = '<div class="card" style="text-align: center; color: var(--text-muted); font-size: 13px;">У вас пока нет заказов. Выберите тариф в каталоге!</div>';
+                    return;
+                }
+                list.innerHTML = '';
+                orders.forEach(o => {
+                    const isWait = o.status.includes('Ожидает');
+                    const badgeClass = o.status === 'Оплачен' ? 'badge-paid' : (isWait ? 'badge-wait' : 'badge-work');
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <span style="font-weight: 800; font-size: 14px;">Заказ №${o.id}</span>
+                            <span class="badge ${badgeClass}">${o.status}</span>
+                        </div>
+                        <div style="font-size: 14px; font-weight: 600; margin-bottom: 4px;">${o.tariff}</div>
+                        ${o.addons && o.addons.length ? `<div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">+ ${o.addons.join(', ')}</div>` : ''}
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 10px; margin-top: 8px;">
+                            <span style="font-weight: 800; color: #a78bfa;">${o.total.toLocaleString('ru-RU')} ₽</span>
+                            ${isWait ? `<button class="btn btn-sm pay-now-btn">Оплатить СБП</button>` : `<span style="font-size: 11px; color: var(--text-muted);">${o.date || ''}</span>`}
+                        </div>
+                    `;
+                    if (isWait) {
+                        card.querySelector('.pay-now-btn').addEventListener('click', () => openPaymentModal(o));
+                    }
+                    list.appendChild(card);
+                });
+            }
+
+            document.querySelectorAll('.sub-tab').forEach(st => {
+                st.addEventListener('click', () => {
+                    document.querySelectorAll('.sub-tab').forEach(x => x.classList.remove('active'));
+                    st.classList.add('active');
+                    ['adminOrdersTab', 'adminClientsTab', 'adminSbpTab', 'adminPromosTab'].forEach(id => {
+                        document.getElementById(id).style.display = (id === st.dataset.sub) ? 'block' : 'none';
+                    });
+                });
+            });
+
+            document.getElementById('refreshAdminBtn').addEventListener('click', renderAdmin);
+
+            function renderAdmin() {
+                const orders = getOrders();
+                const ordersBox = document.getElementById('adminOrdersTab');
+                const clientsBox = document.getElementById('adminClientsTab');
+
+                if (!orders.length) {
+                    ordersBox.innerHTML = '<div class="card" style="color: var(--text-muted); font-size: 13px;">Заказов пока нет.</div>';
+                    clientsBox.innerHTML = '<div class="card" style="color: var(--text-muted); font-size: 13px;">База клиентов пуста.</div>';
+                } else {
+                    ordersBox.innerHTML = '';
+                    const clientsMap = {};
+
+                    orders.forEach((o, index) => {
+                        const key = o.contact || o.name;
+                        if (!clientsMap[key]) clientsMap[key] = { name: o.name, contact: o.contact, count: 0, spent: 0 };
+                        clientsMap[key].count++;
+                        clientsMap[key].spent += o.total;
+
+                        const card = document.createElement('div');
+                        card.className = 'card';
+                        card.innerHTML = `
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                                <span style="font-weight: 800;">№${o.id} · ${o.tariff}</span>
+                                <span style="font-weight: 800; color: #a78bfa;">${o.total.toLocaleString('ru-RU')} ₽</span>
+                            </div>
+                            <div style="font-size: 12px; margin-bottom: 4px;">👤 ${o.name} (${o.contact})</div>
+                            <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">📝 ${o.task || 'Без описания'}</div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                                <span class="badge ${o.status === 'Оплачен' ? 'badge-paid' : 'badge-wait'}">${o.status}</span>
+                                <div style="display: flex; gap: 6px;">
+                                    ${o.status !== 'Оплачен' ? `<button class="btn btn-sm btn-success mark-paid-btn">Подтвердить СБП</button>` : ''}
+                                    <button class="btn btn-sm btn-outline del-order-btn" style="border-color: #ef4444; color: #fca5a5;">✕</button>
+                                </div>
+                            </div>
+                        `;
+                        const paidBtn = card.querySelector('.mark-paid-btn');
+                        if (paidBtn) {
+                            paidBtn.addEventListener('click', () => {
+                                orders[index].status = 'Оплачен';
+                                saveOrders(orders);
+                                renderAdmin();
+                            });
+                        }
+                        card.querySelector('.del-order-btn').addEventListener('click', () => {
+                            orders.splice(index, 1);
+                            saveOrders(orders);
+                            renderAdmin();
+                        });
+                        ordersBox.appendChild(card);
+                    });
+
+                    clientsBox.innerHTML = Object.values(clientsMap).map(c => `
+                        <div class="card">
+                            <div style="font-weight: 700; font-size: 14px; margin-bottom: 4px;">${c.name}</div>
+                            <div style="font-size: 12px; color: #c4b5fd; margin-bottom: 6px;">${c.contact}</div>
+                            <div style="font-size: 12px; color: var(--text-muted);">Заказов: <b>${c.count}</b> · Сумма: <b>${c.spent.toLocaleString('ru-RU')} ₽</b></div>
+                        </div>
+                    `).join('');
+                }
+
+                // Заполняем форму СБП
+                const sbp = getSbpSettings();
+                document.getElementById('sbpPhoneInput').value = sbp.phone || '';
+                document.getElementById('sbpBankInput').value = sbp.bank || '';
+                document.getElementById('sbpRecipientInput').value = sbp.recipient || '';
+                document.getElementById('sbpLinkInput').value = sbp.link || '';
+
+                renderPromosAdmin();
+            }
+
+            document.getElementById('saveSbpBtn').addEventListener('click', () => {
+                const phone = document.getElementById('sbpPhoneInput').value.trim();
+                const bank = document.getElementById('sbpBankInput').value.trim();
+                const recipient = document.getElementById('sbpRecipientInput').value.trim();
+                const link = document.getElementById('sbpLinkInput').value.trim();
+
+                saveSbpSettings({ phone, bank, recipient, link });
+                const btn = document.getElementById('saveSbpBtn');
+                btn.innerText = '✓ Реквизиты сохранены!';
+                setTimeout(() => { btn.innerText = 'Сохранить реквизиты СБП'; }, 2000);
+            });
+
+            function renderPromosAdmin() {
+                const promos = getPromos();
+                const box = document.getElementById('promosListAdmin');
+                box.innerHTML = Object.entries(promos).map(([code, pct]) => `
+                    <div class="card" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px;">
+                        <div><b>${code}</b> — скидка ${pct}%</div>
+                        <button class="btn btn-sm btn-outline del-promo-btn" data-code="${code}" style="border-color: #ef4444; color: #fca5a5;">Удалить</button>
+                    </div>
+                `).join('');
+
+                box.querySelectorAll('.del-promo-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const p = getPromos();
+                        delete p[btn.dataset.code];
+                        savePromos(p);
+                        renderPromosAdmin();
+                    });
+                });
+            }
+
+            document.getElementById('addPromoBtn').addEventListener('click', () => {
+                const code = document.getElementById('newPromoCode').value.trim().toUpperCase();
+                const pct = parseInt(document.getElementById('newPromoPercent').value, 10);
+                if (!code || isNaN(pct) || pct <= 0 || pct > 90) {
+                    alert('Введите корректный код и процент скидки (1–90).');
+                    return;
+                }
+                const promos = getPromos();
+                promos[code] = pct;
+                savePromos(promos);
+                document.getElementById('newPromoCode').value = '';
+                document.getElementById('newPromoPercent').value = '';
+                renderPromosAdmin();
+            });
+
+            renderCatalog();
+            renderAddons();
+            recalcTotal();
+        })();
+    </script>
+</body>
+</html>
