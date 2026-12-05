@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BOTPULSE — Конструктор Telegram-ботов</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg-dark: #070b14;
+      --card-bg: rgba(18, 25, 42, 0.75);
+      --card-border: rgba(255, 255, 255, 0.09);
+      --accent: #6366f1;
+      --accent-2: #8b5cf6;
+      --accent-glow: rgba(99, 102, 241, 0.45);
+      --cyan: #06b6d4;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --success: #10b981;
+      --danger: #ef4444;
+      --gold: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding-bottom: 92px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .bg-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(circle at 12% 15%, rgba(99, 102, 241, 0.25) 0%, transparent 45%),
+        radial-gradient(circle at 88% 20%, rgba(6, 182, 212, 0.20) 0%, transparent 45%),
+        radial-gradient(circle at 50% 88%, rgba(139, 92, 246, 0.20) 0%, transparent 50%),
+        linear-gradient(180deg, #060912 0%, #0d1425 100%);
+      overflow: hidden;
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 32px 32px;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,0.95), rgba(0,0,0,0.15));
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(75px);
+      opacity: 0.55;
+      animation: floatOrb 12s infinite alternate ease-in-out;
+    }
+    .orb-1 { width: 270px; height: 270px; background: #4f46e5; top: -70px; left: -60px; }
+    .orb-2 { width: 230px; height: 230px; background: #0891b2; bottom: 8%; right: -50px; animation-delay: -5s; }
+    .orb-3 { width: 180px; height: 180px; background: #7c3aed; top: 45%; left: 30%; animation-delay: -8s; }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(25px, 35px) scale(1.12); }
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      background: rgba(7, 11, 20, 0.80);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 0.5px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    .admin-badge {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(217, 119, 6, 0.38));
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: #fbbf24;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .container {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .section { display: none; }
+    .section.active { display: block; animation: fadeIn 0.25s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 { font-size: 22px; margin-bottom: 6px; }
+    h3 { font-size: 16px; margin-bottom: 10px; }
+    .subtitle { color: var(--text-muted); font-size: 14px; margin-bottom: 16px; }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      margin-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .filters::-webkit-scrollbar { display: none; }
+
+    .filter-btn {
+      white-space: nowrap;
+      padding: 8px 14px;
+      border-radius: 20px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .filter-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+
+    .cards-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 16px;
+      backdrop-filter: blur(14px);
+      transition: transform 0.2s, border-color 0.2s;
+      margin-bottom: 12px;
+    }
+    .card:hover {
+      border-color: rgba(99, 102, 241, 0.45);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .card-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(99, 102, 241, 0.2);
+      color: #a5b4fc;
+    }
+
+    .fav-btn {
+      background: none;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      opacity: 0.85;
+    }
+
+    .card-title { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+    .card-desc { font-size: 13px; color: var(--text-muted); line-height: 1.45; margin-bottom: 14px; }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 10px;
+      border-top: 1px solid var(--card-border);
+      gap: 8px;
+    }
+
+    .price-box { display: flex; flex-direction: column; }
+    .old-price { font-size: 12px; color: var(--text-muted); text-decoration: line-through; }
+    .price { font-size: 18px; font-weight: 800; color: #fff; }
+
+    .btn {
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: none;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      box-shadow: 0 4px 14px var(--accent-glow);
+      transition: opacity 0.2s;
+      text-align: center;
+      display: inline-block;
+      text-decoration: none;
+    }
+    .btn-full { width: 100%; }
+    .btn:active { opacity: 0.85; }
+    .btn-outline {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--card-border);
+      box-shadow: none;
+    }
+    .btn-bank {
+      background: linear-gradient(135deg, #ffdd2d, #f5c000);
+      color: #111827;
+      font-weight: 800;
+      box-shadow: 0 4px 16px rgba(255, 221, 45, 0.35);
+    }
+    .btn-success {
+      background: linear-gradient(135deg, #10b981, #059669);
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+    }
+
+    .input-group { margin-bottom: 12px; }
+    .input-group label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
+    input[type="text"], input[type="number"], input[type="url"], select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: rgba(9, 14, 26, 0.85);
+      border: 1px solid var(--card-border);
+      color: #fff;
+      font-size: 14px;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .check-row input { accent-color: var(--accent); width: 17px; height: 17px; }
+
+    .promo-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .summary-box {
+      background: rgba(9, 14, 26, 0.65);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+      font-size: 14px;
+    }
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      color: var(--text-muted);
+    }
+    .summary-total {
+      display: flex;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid var(--card-border);
+      font-size: 17px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .stat-box {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+    .stat-val { font-size: 18px; font-weight: 800; color: #fff; }
+    .stat-lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    /* Карточка редактирования товара в админке */
+    .admin-item {
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+    .admin-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .admin-price-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 6px;
+      align-items: end;
+    }
+    .admin-price-grid label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .admin-price-grid input {
+      padding: 8px 10px;
+      font-size: 13px;
+      border-radius: 10px;
+    }
+    .save-price-btn {
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #34d399;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      height: 35px;
+    }
+    .del-btn {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #f87171;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 60;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: rgba(7, 11, 20, 0.92);
+      backdrop-filter: blur(18px);
+      border-top: 1px solid var(--card-border);
+      padding: 8px 6px 14px;
+    }
+    .nav-item {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-item span.icon { font-size: 18px; }
+    .nav-item.active { color: #a5b4fc; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%;
+      max-width: 540px;
+      background: #0e1526;
+      border-top: 1px solid var(--card-border);
+      border-radius: 22px 22px 0 0;
+      padding: 20px 16px 28px;
+      animation: slideUp 0.25s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .close-btn {
+      background: rgba(255,255,255,0.08);
+      border: none;
+      color: #fff;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-canvas">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <div class="bg-grid"></div>
+
+  <header>
+    <div class="brand">
+      <span>⚡ BOTPULSE</span>
+      <span class="status-pill"><span class="status-dot"></span> ONLINE</span>
+    </div>
+    <button id="adminHeaderBtn" class="admin-badge" onclick="switchTab('admin')">👑 Админ</button>
+  </header>
+
+  <div class="container">
+    <!-- Каталог -->
+    <section id="tab-catalog" class="section active">
+      <h1>Создай своего бота 🚀</h1>
+      <p class="subtitle">Выберите готовое решение или соберите проект с автовыдачей</p>
+
+      <div class="filters">
+        <button class="filter-btn active" onclick="filterCatalog('all', this)">Все</button>
+        <button class="filter-btn" onclick="filterCatalog('shop', this)">🛒 Магазины</button>
+        <button class="filter-btn" onclick="filterCatalog('ai', this)">🤖 AI / Нейросети</button>
+        <button class="filter-btn" onclick="filterCatalog('sub', this)">🎟 Подписки</button>
+        <button class="filter-btn" onclick="filterCatalog('fav', this)">❤ Избранное</button>
+      </div>
+
+      <div id="catalogList" class="cards-grid"></div>
+    </section>
+
+    <!-- Конструктор -->
+    <section id="tab-builder" class="section">
+      <h1>Конструктор заказа 🛠</h1>
+      <p class="subtitle">Настройте функционал и получите доступ сразу после оплаты</p>
+
+      <div class="card">
+        <div class="input-group">
+          <label>Базовый тариф / товар</label>
+          <select id="selectTariff" onchange="calcTotal()"></select>
+        </div>
+
+        <div class="input-group">
+          <label>Дополнительные модули</label>
+          <label class="check-row">
+            <span>⚡ Приём оплаты по ссылке / СБП</span>
+            <span>+190 ₽ <input type="checkbox" class="addon-chk" value="190" onchange="calcTotal()"></span>
+          </label>
+          <label class="check-row">
+            <span>👥 Реферальная система и бонусы</span>
+            <span>+290 ₽ <input type="checkbox" class="addon-chk" value="290" onchange="calcTotal()"></span>
+          </label>
+          <label class="check-row">
+            <span>🤖 Подключение нейросетей (GPT / ИИ)</span>
+            <span>+390 ₽ <input type="checkbox" class="addon-chk" value="390" onchange="calcTotal()"></span>
+          </label>
+          <label class="check-row">
+            <span>🚀 Установка и настройка на сервере</span>
+            <span>+250 ₽ <input type="checkbox" class="addon-chk" value="250" onchange="calcTotal()"></span>
+          </label>
+        </div>
+
+        <div class="promo-row">
+          <input type="text" id="promoInput" placeholder="Промокод (промокод на скидку 10%: START10)">
+          <button class="btn btn-outline" onclick="applyPromo()">Применить</button>
+        </div>
+
+        <div class="summary-box">
+          <div class="summary-line"><span>Базовая стоимость:</span><strong id="sumBase">0 ₽</strong></div>
+          <div class="summary-line"><span>Доп. модули:</span><strong id="sumAddons">0 ₽</strong></div>
+          <div class="summary-line"><span>Скидка:</span><strong id="sumDiscount">0 ₽</strong></div>
+          <div class="summary-total"><span>Итого к оплате:</span><span id="sumTotal">0 ₽</span></div>
+        </div>
+
+        <button class="btn btn-bank btn-full" onclick="openPayModal()">🏦 Оплатить через банк</button>
+      </div>
+    </section>
+
+    <!-- Покупки -->
+    <section id="tab-orders" class="section">
+      <h1>Мои покупки и заказы 📦</h1>
+      <p class="subtitle">После проверки оплаты купленный товар открывается автоматически</p>
+      <div id="ordersList"></div>
+    </section>
+
+    <!-- Поддержка -->
+    <section id="tab-support" class="section">
+      <h1>Поддержка 💬</h1>
+      <p class="subtitle">Ответим на вопросы и поможем с запуском</p>
+
+      <div class="card">
+        <p class="card-desc">Если у вас нестандартная задача, нужна консультация перед оплатой или вы хотите отправить чек — напишите напрямую разработчику.</p>
+        <a href="https://t.me/afigeli11" target="_blank" class="btn btn-full">💬 Написать @afigeli11 в Telegram</a>
+      </div>
+
+      <div class="card">
+        <h3>Частые вопросы</h3>
+        <p class="card-title" style="font-size:14px; margin-top:10px;">⏱ Сколько времени занимает запуск?</p>
+        <p class="card-desc">Готовые шаблоны выдаются мгновенно после оплаты, индивидуальная настройка — 1–3 дня.</p>
+        <p class="card-title" style="font-size:14px;">📦 Как происходит выдача?</p>
+        <p class="card-desc" style="margin-bottom:0;">Сразу после оплаты ссылка и ключ активации появляются во вкладке «Покупки» или отправляются разработчиком.</p>
+      </div>
+    </section>
+
+    <!-- Админка -->
+    <section id="tab-admin" class="section">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <h1>Панель управления 👑</h1>
+        <button class="btn btn-outline" style="padding:6px 10px; font-size:12px;" onclick="toggleClientPreview()">👁 Вид клиента</button>
+      </div>
+      <p class="subtitle">Доступна только владельцу (@afigeli11) без PIN-кода</p>
+
+      <div class="stats-row">
+        <div class="stat-box"><div class="stat-val" id="statRev">0 ₽</div><div class="stat-lbl">Выручка</div></div>
+        <div class="stat-box"><div class="stat-val" id="statOrd">0</div><div class="stat-lbl">Заказов</div></div>
+        <div class="stat-box"><div class="stat-val" id="statItems">0</div><div class="stat-lbl">Товаров</div></div>
+      </div>
+
+      <div class="card">
+        <h3>➕ Добавить новый товар</h3>
+        <div class="input-group"><input type="text" id="newTitle" placeholder="Название бота"></div>
+        <div class="input-group"><input type="text" id="newDesc" placeholder="Краткое описание"></div>
+        <div class="input-group"><input type="number" id="newOldPrice" placeholder="Старая цена без скидки (необязательно)"></div>
+        <div class="input-group"><input type="number" id="newPrice" placeholder="Актуальная цена (₽)"></div>
+        <div class="input-group">
+          <select id="newCat">
+            <option value="shop">🛒 Магазин</option>
+            <option value="ai">🤖 AI / Бот</option>
+            <option value="sub">🎟 Подписки</option>
+          </select>
+        </div>
+        <button class="btn btn-full" onclick="addTariff()">Добавить в каталог</button>
+      </div>
+
+      <div class="card">
+        <h3>🛍 Товары: редактирование цен и удаление</h3>
+        <div id="adminTariffList"></div>
+      </div>
+
+      <div class="card">
+        <h3>🏦 Ссылка на оплату и доступ</h3>
+        <div class="input-group">
+          <label>Платёжная ссылка на сбор (Т-Банк)</label>
+          <input type="url" id="bankLinkInput" placeholder="https://t.tb.ru/pm_short/...">
+        </div>
+        <div class="input-group">
+          <label>Ваш числовой Telegram ID (защита владельца)</label>
+          <input type="text" id="ownerIdInput" placeholder="Например: 123456789">
+        </div>
+        <button class="btn btn-full" onclick="saveAdminSettings()">💾 Сохранить все настройки</button>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="switchTab('catalog', this)"><span class="icon">🛍</span>Каталог</button>
+    <button class="nav-item" onclick="switchTab('builder', this)"><span class="icon">🛠</span>Конструктор</button>
+    <button class="nav-item" onclick="switchTab('orders', this)"><span class="icon">📦</span>Покупки</button>
+    <button class="nav-item" onclick="switchTab('support', this)"><span class="icon">💬</span>Поддержка</button>
+  </nav>
+
+  <!-- Модалка описания тарифа -->
+  <div id="descModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('descModal')">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 id="modalTitle">Описание тарифа</h3>
+        <button class="close-btn" onclick="closeModal('descModal')">✕</button>
+      </div>
+      <p id="modalDesc" class="card-desc"></p>
+      <div class="summary-line" style="margin-bottom:14px;">
+        <span>Стоимость тарифа:</span>
+        <strong id="modalPrice" style="color:#fff;">0 ₽</strong>
+      </div>
+      <button id="modalGoBtn" class="btn btn-full">Перейти к заказу</button>
+    </div>
+  </div>
+
+  <!-- Модалка оплаты -->
+  <div id="payModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('payModal')">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>Оплата заказа #<span id="orderNum">001</span></h3>
+        <button class="close-btn" onclick="closeModal('payModal')">✕</button>
+      </div>
+      <p class="subtitle">Сумма к переводу в банк:</p>
+      <div style="font-size:28px; font-weight:800; margin-bottom:12px;" id="modalAmount">0 ₽</div>
+      <p class="card-desc">Нажмите кнопку ниже — откроется страница сбора <strong>Т-Банка</strong>. Укажите сумму заказа, завершите перевод и нажмите «Я оплатил».</p>
+      <a id="bankRedirectBtn" href="https://t.tb.ru/pm_short/4wo1O3td37z" target="_blank" class="btn btn-bank btn-full" style="margin-bottom:10px;">🏦 Перейти в банк и оплатить</a>
+      <button class="btn btn-success btn-full" onclick="confirmOrder()">✅ Я оплатил, создать заказ</button>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const OWNER_USERNAME = 'afigeli11';
+    const DEFAULT_BANK_LINK = 'https://t.tb.ru/pm_short/4wo1O3td37z';
+
+    let savedOwnerId = localStorage.getItem('botpulse_owner_id') || '';
+    let bankPayUrl = localStorage.getItem('botpulse_bank_url') || DEFAULT_BANK_LINK;
+
+    function checkOwnerAccess() {
+      const user = tg?.initDataUnsafe?.user;
+      const isOwnerByUsername = user?.username?.toLowerCase() === OWNER_USERNAME.toLowerCase();
+      const isOwnerById = savedOwnerId && String(user?.id) === String(savedOwnerId);
+      const isLocalBrowser = !user;
+
+      if (isOwnerByUsername || isOwnerById || isLocalBrowser) {
+        document.getElementById('adminHeaderBtn').style.display = 'inline-flex';
+      }
+      document.getElementById('ownerIdInput').value = savedOwnerId;
+      document.getElementById('bankLinkInput').value = bankPayUrl;
+    }
+
+    function saveAdminSettings() {
+      const idVal = document.getElementById('ownerIdInput').value.trim();
+      const linkVal = document.getElementById('bankLinkInput').value.trim() || DEFAULT_BANK_LINK;
+
+      localStorage.setItem('botpulse_owner_id', idVal);
+      localStorage.setItem('botpulse_bank_url', linkVal);
+      savedOwnerId = idVal;
+      bankPayUrl = linkVal;
+      alert('✅ Настройки сохранены!');
+    }
+
+    function toggleClientPreview() {
+      document.getElementById('adminHeaderBtn').style.display = 'none';
+      switchTab('catalog', document.querySelectorAll('.nav-item')[0]);
+      alert('Режим предпросмотра клиента включён. Обновите страницу, чтобы вернуть кнопку Админа.');
+    }
+
+    const defaultTariffs = [
+      {
+        id: 1,
+        cat: 'shop',
+        tag: '🛒 Мини-старт',
+        title: 'Бот-визитка + приём заявок',
+        desc: 'Меню услуг, кнопки связи, форма заявки и мгновенные уведомления владельцу в Telegram.',
+        oldPrice: 790,
+        price: 390
+      },
+      {
+        id: 2,
+        cat: 'shop',
+        tag: '🔥 Хит продаж',
+        title: 'Автопродажа цифровых товаров',
+        desc: 'Мгновенная автовыдача ключей, промокодов, файлов и аккаунтов после оплаты 24/7.',
+        oldPrice: 1490,
+        price: 690
+      },
+      {
+        id: 3,
+        cat: 'sub',
+        tag: '🎟 Подписки',
+        title: 'Доступ в закрытый канал (VIP)',
+        desc: 'Автоматический приём оплаты, выдача одноразовой ссылки и контроль срока подписки.',
+        oldPrice: 1690,
+        price: 890
+      },
+      {
+        id: 4,
+        cat: 'ai',
+        tag: '🤖 Нейросети',
+        title: 'ChatGPT + Генератор картинок',
+        desc: 'Готовый ИИ-бот с личным кабинетом, балансом запросов и продажей пакетов генераций.',
+        oldPrice: 1990,
+        price: 1090
+      },
+      {
+        id: 5,
+        cat: 'shop',
+        tag: '🛍 Магазин',
+        title: 'Полноценный WebApp Магазин',
+        desc: 'Витрина внутри Telegram с категориями, корзиной, промокодами и быстрой оплатой.',
+        oldPrice: 2790,
+        price: 1490
+      },
+      {
+        id: 6,
+        cat: 'ai',
+        tag: '🎙 AI-ассистент',
+        title: 'Голосовой ИИ-помощник для бизнеса',
+        desc: 'Отвечает клиентам по базе знаний компании, записывает на услуги и передаёт лиды.',
+        oldPrice: 3190,
+        price: 1690
+      },
+      {
+        id: 7,
+        cat: 'sub',
+        tag: '📚 Обучение',
+        title: 'Бот для онлайн-курсов и марафонов',
+        desc: 'Пошаговая выдача уроков, проверка домашних заданий и закрытый чат участников.',
+        oldPrice: 2990,
+        price: 1590
+      },
+      {
+        id: 8,
+        cat: 'ai',
+        tag: '👑 Под ключ',
+        title: 'Индивидуальный бот + Mini App',
+        desc: 'Разработка уникальной логики под ваши задачи, дизайн и запуск за 1–3 дня.',
+        oldPrice: 4490,
+        price: 2490
+      }
+    ];
+
+    let tariffs = JSON.parse(localStorage.getItem('botpulse_tariffs')) || defaultTariffs;
+    let favorites = JSON.parse(localStorage.getItem('botpulse_favs')) || [];
+    let orders = JSON.parse(localStorage.getItem('botpulse_orders')) || [];
+    let currentFilter = 'all';
+    let discountPercent = 0;
+    let currentOrderTotal = 0;
+    let currentOrderNum = 1;
+
+    function switchTab(name, navEl) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      if (navEl) {
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        navEl.classList.add('active');
+      }
+      if (name === 'orders') renderOrders();
+      if (name === 'admin') updateStats();
+    }
+
+    function toggleFav(id, e) {
+      e.stopPropagation();
+      if (favorites.includes(id)) {
+        favorites = favorites.filter(f => f !== id);
+      } else {
+        favorites.push(id);
+      }
+      localStorage.setItem('botpulse_favs', JSON.stringify(favorites));
+      renderCatalog();
+    }
+
+    function updateTariffPrice(id) {
+      const item = tariffs.find(t => t.id === id);
+      if (!item) return;
+
+      const newPriceVal = Number(document.getElementById(`edit-price-${id}`).value);
+      const newOldPriceRaw = document.getElementById(`edit-old-${id}`).value.trim();
+      const newOldPriceVal = newOldPriceRaw === '' ? null : Number(newOldPriceRaw);
+
+      if (!newPriceVal || newPriceVal < 0) {
+        alert('Укажите корректную цену');
+        return;
+      }
+
+      item.price = newPriceVal;
+      item.oldPrice = (newOldPriceVal && newOldPriceVal > 0) ? newOldPriceVal : null;
+
+      localStorage.setItem('botpulse_tariffs', JSON.stringify(tariffs));
+      renderCatalog();
+      alert(`✅ Цена для «${item.title}» обновлена (${item.price} ₽)`);
+    }
+
+    function renderCatalog() {
+      const list = document.getElementById('catalogList');
+      const select = document.getElementById('selectTariff');
+      const adminList = document.getElementById('adminTariffList');
+      const prevSelectedId = select.value;
+
+      list.innerHTML = '';
+      select.innerHTML = '';
+      adminList.innerHTML = '';
+
+      tariffs.forEach(item => {
+        const isFav = favorites.includes(item.id);
+        const showInFilter =
+          currentFilter === 'all' ||
+          (currentFilter === 'fav' && isFav) ||
+          item.cat === currentFilter;
+
+        if (showInFilter) {
+          list.innerHTML += `
+            <div class="card" onclick="openDescModal(${item.id})">
+              <div class="card-top">
+                <span class="card-tag">${item.tag}</span>
+                <button class="fav-btn" onclick="toggleFav(${item.id}, event)">${isFav ? '❤️' : '🤍'}</button>
+              </div>
+              <div class="card-title">${item.title}</div>
+              <div class="card-desc">${item.desc}</div>
+              <div class="card-footer">
+                <div class="price-box">
+                  ${item.oldPrice ? `<span class="old-price">${item.oldPrice} ₽</span>` : ''}
+                  <span class="price">${item.price} ₽</span>
+                </div>
+                <button class="btn" onclick="event.stopPropagation(); chooseTariff(${item.id})">Выбрать</button>
+              </div>
+            </div>
+          `;
+        }
+
+        select.innerHTML += `<option value="${item.id}">${item.title} — ${item.price} ₽</option>`;
+
+        adminList.innerHTML += `
+          <div class="admin-item">
+            <div class="admin-item-head">
+              <div>
+                <strong>${item.title}</strong>
+                <div style="color:var(--text-muted);font-size:11px;margin-top:2px;">${item.tag}</div>
+              </div>
+              <button class="del-btn" onclick="deleteTariff(${item.id})">Удалить</button>
+            </div>
+            <div class="admin-price-grid">
+              <div>
+                <label>Цена (₽)</label>
+                <input type="number" id="edit-price-${item.id}" value="${item.price}">
+              </div>
+              <div>
+                <label>Старая цена</label>
+                <input type="number" id="edit-old-${item.id}" value="${item.oldPrice || ''}" placeholder="Нет">
+              </div>
+              <button class="save-price-btn" onclick="updateTariffPrice(${item.id})">💾 Ок</button>
+            </div>
+          </div>
+        `;
+      });
+
+      if (prevSelectedId && tariffs.some(t => String(t.id) === String(prevSelectedId))) {
+        select.value = prevSelectedId;
+      }
+
+      if (!list.innerHTML) {
+        list.innerHTML = `<div class="card" style="text-align:center;color:var(--text-muted);">В этой категории пока пусто</div>`;
+      }
+
+      document.getElementById('statItems').innerText = tariffs.length;
+      calcTotal();
+    }
+
+    function filterCatalog(cat, btn) {
+      currentFilter = cat;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderCatalog();
+    }
+
+    function openDescModal(id) {
+      const item = tariffs.find(t => t.id === id);
+      if (!item) return;
+      document.getElementById('modalTitle').innerText = item.title;
+      document.getElementById('modalDesc').innerText = item.desc;
+      document.getElementById('modalPrice').innerText = `${item.price} ₽`;
+      document.getElementById('modalGoBtn').onclick = () => {
+        closeModal('descModal');
+        chooseTariff(id);
+      };
+      document.getElementById('descModal').classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function chooseTariff(id) {
+      const item = tariffs.find(t => t.id === id);
+      if (item) {
+        document.getElementById('selectTariff').value = item.id;
+        switchTab('builder', document.querySelectorAll('.nav-item')[1]);
+        calcTotal();
+      }
+    }
+
+    function applyPromo() {
+      const code = document.getElementById('promoInput').value.trim().toUpperCase();
+      if (code === 'START10') {
+        discountPercent = 10;
+        alert('🎉 Промокод START10 применён! Скидка 10%');
+      } else {
+        discountPercent = 0;
+        alert('Промокод не найден');
+      }
+      calcTotal();
+    }
+
+    function calcTotal() {
+      const selectedId = Number(document.getElementById('selectTariff').value);
+      const selectedTariff = tariffs.find(t => t.id === selectedId);
+      const base = selectedTariff ? Number(selectedTariff.price) : 0;
+
+      let addons = 0;
+      document.querySelectorAll('.addon-chk:checked').forEach(chk => {
+        addons += Number(chk.value);
+      });
+
+      const raw = base + addons;
+      const discount = Math.round(raw * (discountPercent / 100));
+      currentOrderTotal = raw - discount;
+
+      document.getElementById('sumBase').innerText = `${base} ₽`;
+      document.getElementById('sumAddons').innerText = `${addons} ₽`;
+      document.getElementById('sumDiscount').innerText = `${discount} ₽`;
+      document.getElementById('sumTotal').innerText = `${currentOrderTotal} ₽`;
+    }
+
+    function openPayModal() {
+      calcTotal();
+      if (currentOrderTotal <= 0) {
+        alert('Выберите тариф для оформления заказа');
+        return;
+      }
+      currentOrderNum = orders.length + 1;
+      document.getElementById('orderNum').innerText = String(currentOrderNum).padStart(3, '0');
+      document.getElementById('modalAmount').innerText = `${currentOrderTotal} ₽`;
+      document.getElementById('bankRedirectBtn').href = bankPayUrl || DEFAULT_BANK_LINK;
+      document.getElementById('payModal').classList.add('open');
+    }
+
+    function confirmOrder() {
+      const select = document.getElementById('selectTariff');
+      const selectedTariff = tariffs.find(t => String(t.id) === String(select.value));
+      const title = selectedTariff ? selectedTariff.title : 'Тариф BOTPULSE';
+
+      orders.unshift({
+        num: String(currentOrderNum).padStart(3, '0'),
+        title: title,
+        total: currentOrderTotal,
+        date: new Date().toLocaleDateString('ru-RU')
+      });
+      localStorage.setItem('botpulse_orders', JSON.stringify(orders));
+      updateStats();
+      closeModal('payModal');
+      switchTab('orders', document.querySelectorAll('.nav-item')[2]);
+    }
+
+    function renderOrders() {
+      const box = document.getElementById('ordersList');
+      if (!orders.length) {
+        box.innerHTML = `<div class="card"><p class="card-desc" style="margin:0;">У вас пока нет оформленных заказов.</p></div>`;
+        return;
+      }
+      box.innerHTML = orders.map(o => `
+        <div class="card">
+          <div class="card-top">
+            <span class="card-tag">Заказ #${o.num}</span>
+            <span style="font-size:12px; color:#34d399;">⏳ Проверка оплаты</span>
+          </div>
+          <div class="card-title">${o.title}</div>
+          <div class="card-desc">Дата: ${o.date} • Сумма: <strong>${o.total} ₽</strong></div>
+          <a href="https://t.me/afigeli11" target="_blank" class="btn btn-outline btn-full">💬 Отправить чек @afigeli11</a>
+        </div>
+      `).join('');
+    }
+
+    function addTariff() {
+      const title = document.getElementById('newTitle').value.trim();
+      const desc = document.getElementById('newDesc').value.trim();
+      const oldPriceVal = Number(document.getElementById('newOldPrice').value);
+      const price = Number(document.getElementById('newPrice').value);
+      const cat = document.getElementById('newCat').value;
+      const tags = { shop: '🛒 Магазин', ai: '🤖 AI / Бот', sub: '🎟 Подписки' };
+
+      if (!title || !price) {
+        alert('Введите название и актуальную цену товара');
+        return;
+      }
+
+      tariffs.push({
+        id: Date.now(),
+        cat,
+        tag: tags[cat],
+        title,
+        desc: desc || 'Готовый бот с автовыдачей и настройкой под ваши задачи.',
+        oldPrice: oldPriceVal > 0 ? oldPriceVal : null,
+        price
+      });
+
+      localStorage.setItem('botpulse_tariffs', JSON.stringify(tariffs));
+      document.getElementById('newTitle').value = '';
+      document.getElementById('newDesc').value = '';
+      document.getElementById('newOldPrice').value = '';
+      document.getElementById('newPrice').value = '';
+      renderCatalog();
+      alert('✅ Товар добавлен в каталог!');
+    }
+
+    function deleteTariff(id) {
+      tariffs = tariffs.filter(t => t.id !== id);
+      localStorage.setItem('botpulse_tariffs', JSON.stringify(tariffs));
+      renderCatalog();
+    }
+
+    function updateStats() {
+      const rev = orders.reduce((acc, o) => acc + o.total, 0);
+      document.getElementById('statRev').innerText = `${rev} ₽`;
+      document.getElementById('statOrd').innerText = orders.length;
+      document.getElementById('statItems').innerText = tariffs.length;
+    }
+
+    checkOwnerAccess();
+    renderCatalog();
+    updateStats();
+  </script>
+</body>
+</html>
